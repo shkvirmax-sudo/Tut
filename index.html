@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipper Web — бета</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1a0b00;--lcd:#ff8a00}
+*{box-sizing:border-box}
+body{margin:0;background:#0f1012;color:#e8e6e1;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:22px 16px 48px;display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+header{grid-column:1/-1}
+h1{margin:0 0 4px;font-size:24px;letter-spacing:.2px}
+h1 .beta{font-size:12px;font-weight:600;background:#ff8a00;color:#1a0b00;border-radius:4px;padding:1px 7px;vertical-align:middle;margin-left:8px}
+header p{margin:0;color:#a9a7a0;max-width:70ch}
+
+/* корпус пристрою */
+.dev{background:#f3f0e8;border-radius:30px 30px 44px 44px;padding:22px 20px 28px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 -6px 0 rgba(0,0,0,.08);user-select:none;-webkit-user-select:none}
+.bezel{background:#0b0b0b;padding:14px;border-radius:14px}
+.lcd{container-type:inline-size;aspect-ratio:2/1;background:var(--lcd);color:var(--ink);font-family:"Pixelify Sans","Courier New",monospace;position:relative;overflow:hidden;border-radius:4px}
+.lcd::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+  repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px),
+  repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px)}
+.in{font-size:5.3cqw;line-height:1.12;height:100%;display:flex;flex-direction:column;padding:0 2cqw 1cqw}
+.hd{display:flex;justify-content:space-between;gap:2cqw;background:var(--ink);color:var(--lcd);padding:0 2cqw;margin:0 -2cqw 1cqw;white-space:nowrap}
+.hd span:first-child{overflow:hidden;text-overflow:ellipsis}
+.bd{flex:1;min-height:0;overflow:hidden}
+.ft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:4.4cqw;border-top:1px solid var(--ink);padding-top:.3cqw}
+.row{display:flex;justify-content:space-between;gap:2cqw;padding:0 1cqw;white-space:nowrap;overflow:hidden}
+.row>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.row.sel{background:var(--ink);color:var(--lcd)}
+.row.dim{opacity:.7}
+.car{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw}
+.car .ic{width:17cqw;height:17cqw}
+.car .ic svg{width:100%;height:100%}
+.car .nm{font-weight:600;font-size:6.2cqw}
+.dots{display:flex;gap:1.2cqw;margin-top:.5cqw}
+.dots b{width:1.8cqw;height:1.8cqw;border:1px solid var(--ink)}
+.dots b.on{background:var(--ink)}
+.spec{display:flex;align-items:flex-end;gap:.6cqw;height:17cqw;border-bottom:2px solid var(--ink);margin:.5cqw 1cqw}
+.spec i{flex:1;background:var(--ink);min-height:2px}
+.dol{display:flex;align-items:center;gap:3cqw;padding:0 1cqw}
+.dol svg{width:26cqw;flex:none;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.bar{height:3cqw;border:1px solid var(--ink);margin:.8cqw 1cqw}
+.bar i{display:block;height:100%;background:var(--ink)}
+.toast{background:var(--ink);color:var(--lcd);padding:0 1.5cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding:0 4px}
+.dpad{width:156px;height:156px;border-radius:50%;background:#16161a;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;box-shadow:inset 0 0 0 3px #2b2b31}
+.dpad button,.back{background:none;border:0;color:#d6d6db;font-size:20px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:12px}
+.dpad button:hover,.back:hover{color:#ff8a00}
+.dpad button:active,.back:active{background:#2b2b31}
+.dpad .up{grid-area:1/2}.dpad .left{grid-area:2/1}.dpad .right{grid-area:2/3}.dpad .down{grid-area:3/2}
+.dpad .ok{grid-area:2/2;border-radius:50%;background:#26262c;font-size:13px;font-weight:700;letter-spacing:.5px}
+.back{width:68px;height:68px;border-radius:50%;background:#16161a;box-shadow:inset 0 0 0 3px #2b2b31;font-size:22px}
+.brand{text-align:center;margin-top:16px;color:#9b978c;font-size:11px;letter-spacing:3px;text-transform:uppercase}
+
+/* бічна панель */
+.panel{display:flex;flex-direction:column;gap:18px}
+.card{background:#17181b;border:1px solid #26282d;border-radius:14px;padding:14px 16px}
+.card h2{margin:0 0 8px;font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:#a9a7a0;font-weight:600}
+.card h2 button{float:right;font-size:12px;text-transform:none;letter-spacing:0}
+#log{list-style:none;margin:0;padding:0;max-height:210px;overflow:auto;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#cfd3d8}
+#log:empty::before{content:"Журнал порожній. Натискайте кнопки пристрою.";color:#6f737a}
+#log li{white-space:pre-wrap;word-break:break-word;border-bottom:1px solid #202227;padding:1px 0}
+label{display:block;font-size:12px;color:#a9a7a0;margin:10px 0 4px}
+label:first-of-type{margin-top:0}
+input,textarea,select{width:100%;background:#0f1012;color:#e8e6e1;border:1px solid #30333a;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+textarea{min-height:92px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;resize:vertical}
+.fields .r{display:flex;gap:8px}
+.fields .r select{width:110px;flex:none}
+button.sm{background:#26282d;color:#e8e6e1;border:1px solid #373a41;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+button.sm:hover{border-color:#ff8a00;color:#ff8a00}
+.legend{font-size:13px;color:#a9a7a0;margin:0}
+.legend b{color:#ff8a00;font-weight:600}
+.legend ul{margin:6px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Flipper Web<span class="beta">БЕТА</span></h1>
+    <p>Вебверсія «мультитула» у стилі Flipper Zero. Керуйте кнопками на екрані або клавіатурою: стрілки, Enter — OK, Esc/Backspace — Назад.</p>
+  </header>
+
+  <main>
+    <div class="dev" aria-label="Пристрій">
+      <div class="bezel"><div class="lcd"><div class="in" id="scr"></div></div></div>
+      <div class="ctl">
+        <div class="dpad">
+          <button class="up" data-k="up" aria-label="Вгору">▲</button>
+          <button class="left" data-k="left" aria-label="Вліво">◀</button>
+          <button class="ok" data-k="ok" aria-label="OK">OK</button>
+          <button class="right" data-k="right" aria-label="Вправо">▶</button>
+          <button class="down" data-k="down" aria-label="Вниз">▼</button>
+        </div>
+        <button class="back" data-k="back" aria-label="Назад">↩</button>
+      </div>
+      <div class="brand">Flipper Web · beta</div>
+    </div>
+  </main>
+
+  <aside class="panel">
+    <section class="card">
+      <h2>Що працює по-справжньому</h2>
+      <div class="legend">
+        <ul>
+          <li><b>LIVE</b> — реальна функція браузера: NFC (Android Chrome), Bluetooth, USB-Serial, дельфін.</li>
+          <li><b>DEMO</b> — імітація. Радіо Sub-GHz, RFID 125 кГц, iButton, ІЧ та GPIO потребують заліза, якого немає в браузері.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Журнал <button class="sm" id="clr">Очистити</button></h2>
+      <ul id="log"></ul>
+    </section>
+
+    <section class="card fields">
+      <h2>Поля для модулів</h2>
+      <label for="nfcText">NFC: текст для запису на мітку</label>
+      <input id="nfcText" value="Привіт, Flipper Web!" maxlength="200">
+      <label for="serCmd">Serial: команда для відправки</label>
+      <div class="r">
+        <input id="serCmd" placeholder="наприклад: ping" maxlength="200">
+        <select id="baud" aria-label="Швидкість"><option>9600</option><option>57600</option><option selected>115200</option><option>921600</option></select>
+        <button class="sm" id="serSend">Надіслати</button>
+      </div>
+      <label for="duck">BadUSB: скрипт (лише dry-run, нічого не вводиться)</label>
+      <textarea id="duck" spellcheck="false">REM Приклад. Це лише симуляція
+DELAY 500
+STRING Привіт із Flipper Web!
+ENTER</textarea>
+    </section>
+  </aside>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- сховище ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('fw_'+k); return v ? JSON.parse(v) : d; }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem('fw_'+k, JSON.stringify(v)); }catch{} }
+};
+let cfg   = store.get('cfg',   {sound:true, vibro:true});
+let dol   = store.get('dol',   {xp:0, last:Date.now()});
+let saved = store.get('saved', {nfc:[], bt:[], sub:[]});
+const persist = () => { store.set('cfg',cfg); store.set('dol',dol); store.set('saved',saved); };
+
+/* ---------- журнал, звук, тост ---------- */
+function log(m){
+  const li = document.createElement('li');
+  li.textContent = new Date().toLocaleTimeString('uk-UA',{hour12:false}) + '  ' + m;
+  const ul = $('#log'); ul.prepend(li);
+  while(ul.children.length > 80) ul.lastChild.remove();
+}
+let ac;
+function beep(f=880, d=.04){
+  if(!cfg.sound) return;
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f; g.gain.value = .035;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  }catch{}
+}
+let toastMsg = '', toastT = 0;
+function toast(m){ toastMsg = m; clearTimeout(toastT); toastT = setTimeout(()=>{ toastMsg=''; draw(); }, 1500); draw(); }
+
+/* ---------- дельфін ---------- */
+const lvl = () => Math.floor(Math.sqrt(dol.xp/4)) + 1;
+function xp(n){ dol.xp += n; dol.last = Date.now(); persist(); }
+
+/* ---------- іконки ---------- */
+const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">${inner}</svg>`;
+const ICON = {
+  sub:  svg('<path d="M2 12h4l2-7 4 14 3-10 2 3h5"/>'),
+  rfid: svg('<circle cx="6" cy="12" r="2"/><path d="M11 7a7 7 0 010 10M15 4a11 11 0 010 16M19 1.5a15 15 0 010 21"/>'),
+  nfc:  svg('<rect x="3" y="6" width="13" height="12"/><path d="M19 9a4 4 0 010 6M22 7a8 8 0 010 10"/>'),
+  ir:   svg('<path d="M4 12h5M15 12h5M12 4v5M12 15v5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>'),
+  gpio: svg('<rect x="7" y="7" width="10" height="10"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>'),
+  ib:   svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>'),
+  bt:   svg('<path d="M6 7l11 10-5 4V3l5 4L6 17"/>'),
+  usb:  svg('<path d="M12 3v13M12 16a2 2 0 100 5 2 2 0 000-5zM12 10l5-3v3M12 13l-5-3"/><rect x="15.5" y="3.5" width="3" height="3"/>'),
+  dol:  `<svg viewBox="0 0 32 20" fill="currentColor"><path d="M2 12Q8 4 18 6Q24 1 29 4Q26 8 24 9Q28 12 30 18Q22 14 18 15Q8 18 2 12Z"/><circle cx="20" cy="9" r="1.2" fill="#ff8a00"/></svg>`,
+  cfg:  svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>')
+};
+
+/* ---------- екрани та навігація ---------- */
+const stack = [];
+const cur = () => stack[stack.length-1];
+function push(s){ s.sel = s.sel || 0; stack.push(s); if(s.onEnter) s.onEnter(); draw(); }
+function pop(){ if(stack.length > 1){ const s = stack.pop(); if(s.onLeave) s.onLeave(); draw(); } }
+
+const list = (title, items, o={}) => ({title, items, ...o});
+const infoScr = (title, lines, hint='↩ назад') => ({
+  title, hint,
+  body: () => lines.map(l => `<div class="row"><span>${esc(l)}</span></div>`).join('')
+});
+
+function draw(){
+  const s = cur(); if(!s) return;
+  const title = typeof s.title === 'function' ? s.title() : s.title;
+  let body = '';
+  if(s.items){
+    const it = s.items();
+    if(!it.length){ body = '<div class="row dim"><span>— порожньо —</span></div>'; }
+    else{
+      s.sel = Math.max(0, Math.min(s.sel, it.length-1));
+      const start = Math.max(0, Math.min(s.sel-2, it.length-5));
+      body = it.slice(start, start+5).map((x,i) =>
+        `<div class="row ${start+i===s.sel?'sel':''}"><span>${esc(x.t)}</span>${x.r?`<span>${esc(x.r)}</span>`:''}</div>`).join('');
+    }
+  } else body = s.body();
+  const bat = '▮▮▮▯';
+  $('#scr').innerHTML =
+    `<div class="hd"><span>${esc(title)}</span><span>${bat}</span></div>` +
+    `<div class="bd">${body}</div>` +
+    (toastMsg ? `<div class="toast">${esc(toastMsg)}</div>` : `<div class="ft">${esc(s.hint || '▲▼ вибір · OK · ↩ назад')}</div>`);
+}
+
+function key(k){
+  const s = cur();
+  beep(k==='ok'?1200 : k==='back'?520 : 880);
+  if(cfg.vibro && navigator.vibrate){ try{ navigator.vibrate(8); }catch{} }
+  if(k === 'back'){ pop(); return; }
+  if(s.keys && s.keys[k] && s.keys[k]() === true){ draw(); return; }
+  if(s.items){
+    const it = s.items();
+    if(k === 'up' && it.length)   s.sel = (s.sel + it.length - 1) % it.length;
+    if(k === 'down' && it.length) s.sel = (s.sel + 1) % it.length;
+    if(k === 'ok'){ const x = it[s.sel]; if(x && x.go) x.go(); }
+  }
+  draw();
+}
+
+/* ---------- Sub-GHz (демо) ---------- */
+const FREQS = [315.00, 433.92, 868.35, 915.00];
+function subAnalyzer(){
+  const st = {f:1, burst:0, rssi:-98};
+  return {
+    title: 'Sub-GHz · DEMO', anim:true,
+    tick(){ if(st.burst>0) st.burst--; else if(Math.random() < .05) st.burst = 8 + (Math.random()*10|0); },
+    body(){
+      const N = 26; let bars = '', max = 0;
+      for(let k=0;k<N;k++){
+        const d = (k - N/2) / 3.2, g = Math.exp(-d*d);
+        const h = Math.min(100, 4 + g*(st.burst ? 55 + Math.random()*35 : 6) + Math.random()*9);
+        if(h > max) max = h;
+        bars += `<i style="height:${h}%"></i>`;
+      }
+      st.rssi = Math.round(-100 + max*0.55);
+      return `<div class="row"><span>${FREQS[st.f].toFixed(2)} MHz</span><span>AM650</span></div>` +
+             `<div class="spec">${bars}</div>` +
+             `<div class="row"><span>RSSI ${st.rssi} dBm</span><span>${st.burst?'СИГНАЛ':'тихо'}</span></div>`;
+    },
+    keys:{
+      left(){ st.f = (st.f + FREQS.length - 1) % FREQS.length; return true; },
+      right(){ st.f = (st.f + 1) % FREQS.length; return true; },
+      ok(){
+        if(st.burst){
+          const n = saved.sub.length + 1;
+          saved.sub.unshift({name:`Signal_${String(n).padStart(3,'0')}`, f:FREQS[st.f]}); saved.sub.length = Math.min(saved.sub.length, 20);
+          persist(); xp(1); toast('Збережено (демо)'); log(`Sub-GHz DEMO: збережено Signal_${n} @ ${FREQS[st.f]} МГц`);
+        } else toast('Немає сигналу');
+        return true;
+      }
+    },
+    hint:'◀▶ частота · OK зберегти'
+  };
+}
+const subMenu = () => list('Sub-GHz', () => [
+  {t:'Аналізатор', r:'DEMO', go:()=>push(subAnalyzer())},
+  {t:'Читати сигнал', r:'—', go:()=>push(infoScr('Sub-GHz · Читати',['Потрібен радіомодуль:','CC1101 або RTL-SDR.','Браузер не має доступу','до радіочастот.']))},
+  {t:'Збережені ('+saved.sub.length+')', go:()=>push(list('Sub-GHz · Збережені', ()=>saved.sub.map(x=>({t:x.name,r:x.f.toFixed(2)})), {hint:'демо-записи'}))}
+]);
+
+/* ---------- RFID / iButton (потрібне залізо) ---------- */
+const needHw = (title, what, how) => () => infoScr(title, [what, '', ...how], '↩ назад');
+
+/* ---------- NFC (реально, Android Chrome) ---------- */
+let nfcAbort = null;
+function nfcRead(){
+  const st = {msg:'Запуск…', rec:[]};
+  return {
+    title:'NFC · Читання',
+    body:() => `<div class="row"><span>${esc(st.msg)}</span></div>` + st.rec.slice(0,4).map(r=>`<div class="row"><span>${esc(r)}</span></div>`).join(''),
+    hint:'піднесіть мітку · ↩ стоп',
+    async onEnter(){
+      if(!('NDEFReader' in window)){ st.msg = 'Web NFC недоступний'; st.rec = ['Android + Chrome + HTTPS']; log('NFC: Web NFC не підтримується цим браузером'); return; }
+      try{
+        const r = new NDEFReader(); nfcAbort = new AbortController();
+        await r.scan({signal:nfcAbort.signal});
+        st.msg = 'Піднесіть мітку…'; log('NFC: сканування запущено'); draw();
+        r.onreadingerror = () => { st.msg = 'Не вдалося прочитати'; draw(); };
+        r.onreading = e => {
+          const dec = new TextDecoder(); const out = [];
+          for(const rec of e.message.records){
+            try{
+              if(rec.recordType === 'text') out.push('txt: ' + new TextDecoder(rec.encoding||'utf-8').decode(rec.data));
+              else if(rec.recordType === 'url') out.push('url: ' + dec.decode(rec.data));
+              else out.push(`${rec.recordType} ${rec.data ? rec.data.byteLength : 0}B`);
+            }catch{ out.push(rec.recordType); }
+          }
+          st.msg = 'UID ' + (e.serialNumber || '—'); st.rec = out.length ? out : ['(порожня мітка)'];
+          saved.nfc.unshift({uid:e.serialNumber||'—', rec:out}); saved.nfc.length = Math.min(saved.nfc.length, 20); persist(); xp(3);
+          log(`NFC: ${st.msg} · ${out.join(' | ') || 'порожньо'}`); beep(1500,.09); draw();
+        };
+      }catch(e){ st.msg = 'Помилка: ' + e.name; st.rec = ['дозвольте NFC для сторінки']; log('NFC: ' + e.name + ' — ' + e.message); draw(); }
+    },
+    onLeave(){ if(nfcAbort){ nfcAbort.abort(); nfcAbort = null; } }
+  };
+}
+function nfcWrite(){
+  const st = {msg:'Запуск…'};
+  return {
+    title:'NFC · Запис',
+    body:() => `<div class="row"><span>${esc(st.msg)}</span></div><div class="row dim"><span>${esc($('#nfcText').value.slice(0,30))}</span></div>`,
+    hint:'текст береться з поля праворуч',
+    async onEnter(){
+      if(!('NDEFReader' in window)){ st.msg = 'Web NFC недоступний'; log('NFC: Web NFC не підтримується'); return; }
+      const text = $('#nfcText').value;
+      try{
+        nfcAbort = new AbortController();
+        st.msg = 'Піднесіть мітку…'; draw();
+        await new NDEFReader().write(text, {signal:nfcAbort.signal});
+        st.msg = 'Записано ✓'; xp(3); log('NFC: записано «' + text + '»'); beep(1500,.1);
+      }catch(e){ st.msg = 'Помилка: ' + e.name; log('NFC: ' + e.name + ' — ' + e.message); }
+      draw();
+    },
+    onLeave(){ if(nfcAbort){ nfcAbort.abort(); nfcAbort = null; } }
+  };
+}
+const nfcMenu = () => list('NFC', () => [
+  {t:'Читати мітку', r:'LIVE', go:()=>push(nfcRead())},
+  {t:'Записати текст', r:'LIVE', go:()=>push(nfcWrite())},
+  {t:'Збережені ('+saved.nfc.length+')', go:()=>push(list('NFC · Збережені', ()=>saved.nfc.map(x=>({t:x.uid, r:(x.rec[0]||'').slice(0,12)})), {hint:'історія зчитувань'}))}
+]);
+
+/* ---------- Інфрачервоний (демо) ---------- */
+const IR_BTN = ['Живлення','Гучність +','Гучність −','Без звуку','Канал +','Канал −'];
+const irRemote = name => list('ІЧ · '+name+' DEMO', () => IR_BTN.map(b => ({t:b, go(){ toast('IR TX: '+b); log(`ІЧ DEMO: ${name} → ${b} (сигнал не надсилається)`); xp(1); }})), {hint:'OK «надіслати» (імітація)'});
+const irMenu = () => list('Інфрачервоний', () => [
+  {t:'Телевізор', r:'DEMO', go:()=>push(irRemote('ТВ'))},
+  {t:'Кондиціонер', r:'DEMO', go:()=>push(irRemote('Кондиціонер'))},
+  {t:'Проєктор', r:'DEMO', go:()=>push(irRemote('Проєктор'))},
+  {t:'Про ІЧ', go:()=>push(infoScr('ІЧ · Про',['Браузер не керує ІЧ-діодом','телефона. Тут лише інтерфейс.','Реальний ІЧ: Flipper Zero','або USB-ІЧ модуль.']))}
+]);
+
+/* ---------- GPIO (демо) + USB-Serial (LIVE) ---------- */
+const PINS = ['PA7','PA6','PA4','PB3','PB2','PC3','PC1','PC0'].map(n => ({n, v:0}));
+const gpioPins = () => list('GPIO · DEMO', () => PINS.map(p => ({t:p.n, r:p.v?'HIGH':'LOW', go(){ p.v = p.v?0:1; log(`GPIO DEMO: ${p.n} → ${p.v?'HIGH':'LOW'} (віртуально)`); }})), {hint:'OK перемкнути (віртуально)'});
+
+const ser = {port:null, reader:null, closed:null, lines:[], buf:''};
+async function serConnect(){
+  if(!('serial' in navigator)){ toast('Web Serial недоступний'); log('Serial: Web Serial не підтримується (потрібен Chrome/Edge на ПК чи Android)'); return; }
+  try{
+    ser.port = await navigator.serial.requestPort();
+    await ser.port.open({baudRate: +$('#baud').value || 115200});
+    log('Serial: підключено @ ' + $('#baud').value); xp(2);
+    const dec = new TextDecoderStream();
+    ser.closed = ser.port.readable.pipeTo(dec.writable).catch(()=>{});
+    ser.reader = dec.readable.getReader();
+    (async () => {
+      for(;;){
+        const {value, done} = await ser.reader.read(); if(done) break;
+        ser.buf += value; let i;
+        while((i = ser.buf.indexOf('\n')) >= 0){
+          const l = ser.buf.slice(0,i).replace(/\r$/,''); ser.buf = ser.buf.slice(i+1);
+          ser.lines.push(l); if(ser.lines.length > 50) ser.lines.shift(); log('« ' + l); draw();
+        }
+      }
+    })().catch(()=>{}).finally(()=>draw());
+  }catch(e){ ser.port = null; if(e.name !== 'NotFoundError'){ log('Serial: ' + e.name + ' — ' + e.message); toast('Serial: ' + e.name); } }
+  draw();
+}
+async function serDisconnect(){
+  try{ if(ser.reader) await ser.reader.cancel(); if(ser.closed) await ser.closed; if(ser.port) await ser.port.close(); }catch{}
+  ser.port = null; ser.reader = null; log('Serial: відключено'); draw();
+}
+async function serSend(txt){
+  if(!ser.port || !ser.port.writable){ toast('Спершу підключіть Serial'); return; }
+  try{
+    const w = ser.port.writable.getWriter(); await w.write(new TextEncoder().encode(txt + '\n')); w.releaseLock();
+    log('» ' + txt);
+  }catch(e){ log('Serial: ' + e.message); }
+}
+const serScreen = () => ({
+  title: () => 'USB-Serial · ' + (ser.port ? 'ON' : 'OFF'),
+  body: () => {
+    const rows = ser.port ? ser.lines.slice(-4) : ['Підключіть ESP32 / Arduino', 'по USB і натисніть OK.', '', '(Chrome / Edge)'];
+    return rows.map(l => `<div class="row"><span>${esc(l)}</span></div>`).join('') || '<div class="row dim"><span>чекаю даних…</span></div>';
+  },
+  keys:{ ok(){ ser.port ? serDisconnect() : serConnect(); return true; } },
+  hint: 'OK підкл./відкл.'
+});
+const gpioMenu = () => list('GPIO / Serial', () => [
+  {t:'Піни (віртуально)', r:'DEMO', go:()=>push(gpioPins())},
+  {t:'USB-Serial', r:'LIVE', go:()=>push(serScreen())}
+]);
+
+/* ---------- Bluetooth (LIVE) ---------- */
+async function btScan(){
+  if(!navigator.bluetooth){ toast('Web Bluetooth недоступний'); log('Bluetooth: Web Bluetooth не підтримується цим браузером'); return; }
+  try{
+    const d = await navigator.bluetooth.requestDevice({acceptAllDevices:true});
+    const name = d.name || '(без імені)';
+    saved.bt = [{name, id:(d.id||'').slice(0,8)}, ...saved.bt.filter(x => x.name !== name)].slice(0,20); persist(); xp(2);
+    log(`Bluetooth: ${name} · ${(d.id||'').slice(0,8)}`); toast('Знайдено: ' + name);
+  }catch(e){ if(e.name !== 'NotFoundError'){ log('Bluetooth: ' + e.name + ' — ' + e.message); toast('BT: ' + e.name); } }
+  draw();
+}
+const btMenu = () => list('Bluetooth', () => [
+  {t:'Сканувати пристрої', r:'LIVE', go:btScan},
+  {t:'Знайдені ('+saved.bt.length+')', go:()=>push(list('BT · Знайдені', ()=>saved.bt.map(x=>({t:x.name, r:x.id})), {hint:'історія вибору'}))}
+]);
+
+/* ---------- BadUSB: лише dry-run ---------- */
+function dryRun(src){
+  const out = [];
+  for(const raw of src.split('\n')){
+    const l = raw.trim(); if(!l) continue;
+    const sp = l.indexOf(' '), cmd = (sp<0 ? l : l.slice(0,sp)).toUpperCase(), arg = sp<0 ? '' : l.slice(sp+1);
+    if(cmd === 'REM') continue;
+    else if(cmd === 'DELAY') out.push(`пауза ${parseInt(arg)||0} мс`);
+    else if(cmd === 'STRING') out.push(`текст: «${arg}»`);
+    else if(cmd === 'ENTER') out.push('клавіша ENTER');
+    else out.push('комбінація: ' + l);
+  }
+  return out;
+}
+const usbMenu = () => list('BadUSB', () => [
+  {t:'Dry-run скрипта', r:'DEMO', go(){ const o = dryRun($('#duck').value); o.forEach(x => log('BadUSB dry-run · ' + x)); xp(1); toast(`Dry-run: ${o.length} дій`); }},
+  {t:'Про BadUSB', go:()=>push(infoScr('BadUSB · Про',['Справжній BadUSB — це USB-','пристрій-«клавіатура».','Браузер так не вміє.','Тут лише безпечна симуляція.']))}
+]);
+
+/* ---------- Дельфін ---------- */
+let lastPet = 0;
+const dolScreen = () => ({
+  title:'Дельфін',
+  body(){
+    const L = lvl(), base = 4*(L-1)**2, next = 4*L**2, pct = Math.round((dol.xp-base)/(next-base)*100);
+    const age = Date.now() - dol.last;
+    const mood = age < 5*60e3 ? 'Радий' : age < 3600e3 ? 'Нудьгує' : 'Сумує';
+    return `<div class="dol">${ICON.dol}<div><div>Рівень ${L}</div><div>${mood}</div></div></div>` +
+           `<div class="bar"><i style="width:${pct}%"></i></div><div class="row"><span>XP ${dol.xp}</span><span>до ${next}</span></div>`;
+  },
+  keys:{ ok(){ if(Date.now()-lastPet > 4000){ lastPet = Date.now(); xp(1); toast('Дельфін усміхається'); } else toast('Дай йому перепочити'); return true; } },
+  hint:'OK погладити · XP за дії'
+});
+
+/* ---------- Налаштування та Інфо ---------- */
+let resetArm = 0;
+const cfgScreen = () => list('Налаштування', () => [
+  {t:'Звук', r:cfg.sound?'ON':'OFF', go(){ cfg.sound = !cfg.sound; persist(); }},
+  {t:'Вібро', r:cfg.vibro?'ON':'OFF', go(){ cfg.vibro = !cfg.vibro; persist(); }},
+  {t:'Скинути дані', go(){
+    if(Date.now() - resetArm < 3000){ dol = {xp:0,last:Date.now()}; saved = {nfc:[],bt:[],sub:[]}; persist(); resetArm = 0; toast('Дані скинуто'); log('Дані скинуто'); }
+    else { resetArm = Date.now(); toast('Ще раз OK для підтвердження'); }
+  }}
+]);
+const infoScreen = () => {
+  const yes = v => v ? '✓' : '✗';
+  const lines = [
+    `${yes('NDEFReader' in window)} Web NFC`,
+    `${yes(!!navigator.bluetooth)} Web Bluetooth`,
+    `${yes('serial' in navigator)} Web Serial`,
+    `${yes('usb' in navigator)} Web USB`,
+    window.self !== window.top ? '! у рамці: може блокуватись' : `${yes(window.isSecureContext)} безпечний контекст`
+  ];
+  return infoScr('Інфо · Підтримка', lines, 'залежить від браузера');
+};
+
+/* ---------- головне меню ---------- */
+const mods = [
+  {n:'Sub-GHz',        i:ICON.sub,  open:subMenu},
+  {n:'125 kHz RFID',   i:ICON.rfid, open:needHw('125 kHz RFID','Потрібен зчитувач 125 кГц.',['У браузері антени немає.','Купіть Flipper Zero або','модуль EM4100/T5577.'])},
+  {n:'NFC',            i:ICON.nfc,  open:nfcMenu},
+  {n:'Інфрачервоний',  i:ICON.ir,   open:irMenu},
+  {n:'GPIO / Serial',  i:ICON.gpio, open:gpioMenu},
+  {n:'iButton',        i:ICON.ib,   open:needHw('iButton','Потрібні контакти для ключів.',['У телефоні/ПК їх немає.','Потрібен Flipper Zero','або модуль 1-Wire.'])},
+  {n:'Bluetooth',      i:ICON.bt,   open:btMenu},
+  {n:'BadUSB',         i:ICON.usb,  open:usbMenu},
+  {n:'Дельфін',        i:ICON.dol,  open:dolScreen},
+  {n:'Налаштування',   i:ICON.cfg,  open:cfgScreen},
+  {n:'Інфо',           i:ICON.info, open:infoScreen}
+];
+const main = {
+  title:'Flipper Web', idx:0,
+  body:() => `<div class="car"><div class="ic">${mods[main.idx].i}</div><div class="nm">${esc(mods[main.idx].n)}</div>` +
+             `<div class="dots">${mods.map((_,i)=>`<b class="${i===main.idx?'on':''}"></b>`).join('')}</div></div>`,
+  keys:{
+    left(){ main.idx = (main.idx + mods.length - 1) % mods.length; return true; },
+    right(){ main.idx = (main.idx + 1) % mods.length; return true; },
+    ok(){ push(mods[main.idx].open()); return true; }
+  },
+  hint:'◀▶ вибір · OK відкрити'
+};
+
+/* ---------- події ---------- */
+document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => key(b.dataset.k)));
+const KEYMAP = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', Enter:'ok', Escape:'back', Backspace:'back'};
+document.addEventListener('keydown', e => {
+  const t = e.target.tagName; if(t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
+  const k = KEYMAP[e.key]; if(!k) return; e.preventDefault(); key(k);
+});
+$('#clr').addEventListener('click', () => { $('#log').innerHTML = ''; });
+$('#serSend').addEventListener('click', () => { const v = $('#serCmd').value; if(v) serSend(v); });
+$('#serCmd').addEventListener('keydown', e => { if(e.key === 'Enter'){ const v = e.target.value; if(v) serSend(v); } });
+setInterval(() => { const s = cur(); if(s && s.anim){ if(s.tick) s.tick(); draw(); } }, 140);
+
+push(main);
+log('Flipper Web бета запущено. Рівень дельфіна: ' + lvl());
+</script>
+</body>
+</html>
