@@ -13,7 +13,11 @@ services:
       EULA: "TRUE"
       TYPE: ${MC_TYPE:-PAPER}          # VANILLA | PAPER | FABRIC | FORGE ...
       VERSION: ${MC_VERSION:-LATEST}
-      MEMORY: ${MC_MEMORY:-2G}
+      MEMORY: ${MC_MEMORY:-6G}
+      USE_AIKAR_FLAGS: "true"                # оптимізовані JVM-прапорці, менше фризів GC
+      VIEW_DISTANCE: ${MC_VIEW_DISTANCE:-16}          # скільки чанків бачать гравці
+      SIMULATION_DISTANCE: ${MC_SIMULATION_DISTANCE:-6} # скільки чанків "живе" (мобі, ферми) - головне навантаження
+      MODRINTH_PROJECTS: ${MC_PLUGINS:-chunky}        # Chunky = попередня генерація світу
       MOTD: ${MC_MOTD:-Мій Aternos-подібний сервер}
       DIFFICULTY: ${MC_DIFFICULTY:-normal}
       MAX_PLAYERS: ${MC_MAX_PLAYERS:-20}
