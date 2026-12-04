@@ -1,0 +1,50 @@
+# Aternos-подібний Minecraft-хостинг:
+#   minecraft - сам сервер (itzg/minecraft-server)
+#   panel     - веб-панель: Start/Stop, статус, гравці, консоль, автовимкнення
+#   playit    - (необов'язково) тунель, що дає публічну IP-адресу без білого IP/проброса портів
+services:
+  minecraft:
+    image: itzg/minecraft-server:latest
+    container_name: mc-server
+    restart: "no"              # запуском/зупинкою керує панель, як в Aternos
+    ports:
+      - "25565:25565"
+    environment:
+      EULA: "TRUE"
+      TYPE: ${MC_TYPE:-PAPER}          # VANILLA | PAPER | FABRIC | FORGE ...
+      VERSION: ${MC_VERSION:-LATEST}
+      MEMORY: ${MC_MEMORY:-2G}
+      MOTD: ${MC_MOTD:-Мій Aternos-подібний сервер}
+      DIFFICULTY: ${MC_DIFFICULTY:-normal}
+      MAX_PLAYERS: ${MC_MAX_PLAYERS:-20}
+      ONLINE_MODE: ${MC_ONLINE_MODE:-TRUE}   # FALSE = дозволити піратські клієнти
+      OPS: ${MC_OPS:-}                       # нікнейми адмінів через кому
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: ${RCON_PASSWORD:-change-me-rcon}
+    volumes:
+      - ./data:/data
+    stdin_open: true
+    tty: true
+
+  panel:
+    build: ./panel
+    container_name: mc-panel
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      MC_CONTAINER: mc-server
+      PANEL_PASSWORD: ${PANEL_PASSWORD:-change-me}
+      PUBLIC_ADDRESS: ${PUBLIC_ADDRESS:-localhost:25565}
+      IDLE_MINUTES: ${IDLE_MINUTES:-10}      # 0 = не вимикати автоматично
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  playit:
+    image: ghcr.io/playit-cloud/playit-agent:0.15
+    container_name: mc-tunnel
+    profiles: ["tunnel"]       # docker compose --profile tunnel up -d
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: ${PLAYIT_SECRET_KEY:-}

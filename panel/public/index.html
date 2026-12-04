@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minecraft сервер</title>
+<style>
+  :root { color-scheme: dark; --bg:#14171c; --card:#1e232b; --line:#2c333d; --fg:#e8ecf1; --mut:#8b95a3; --ok:#3ecf6e; --warn:#f0b429; --off:#e5484d; --accent:#4c8dff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  .row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .badge { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:18px; }
+  .dot { width:12px; height:12px; border-radius:50%; background:var(--off); }
+  .online .dot { background:var(--ok); } .starting .dot { background:var(--warn); animation:p 1s infinite; }
+  @keyframes p { 50% { opacity:.3; } }
+  .addr { font:15px ui-monospace, monospace; background:#11151a; border:1px solid var(--line); padding:6px 10px; border-radius:8px; cursor:pointer; }
+  button { font:inherit; border:0; border-radius:8px; padding:10px 18px; cursor:pointer; color:#fff; background:var(--accent); }
+  button.start { background:var(--ok); color:#06210f; font-weight:600; } button.stop { background:var(--off); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .mut { color:var(--mut); font-size:14px; }
+  pre { margin:0; height:300px; overflow:auto; background:#0c0f13; border-radius:8px; padding:12px; font:13px/1.45 ui-monospace, monospace; white-space:pre-wrap; word-break:break-word; }
+  input { font:inherit; flex:1; min-width:0; background:#0c0f13; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  #login { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:16px; }
+  #login form { width:100%; max-width:320px; display:flex; flex-direction:column; gap:12px; }
+  .err { color:var(--off); min-height:1.4em; font-size:14px; }
+</style>
+</head>
+<body>
+<div id="login">
+  <form id="loginForm">
+    <h1>Вхід у панель</h1>
+    <input id="pw" type="password" placeholder="Пароль" autofocus>
+    <button>Увійти</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<main>
+  <h1>⛏️ Minecraft сервер</h1>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="badge" id="badge"><span class="dot"></span><span id="stateText">…</span></div>
+      <div class="row">
+        <button class="start" id="btnStart">Запустити</button>
+        <button class="stop" id="btnStop">Зупинити</button>
+      </div>
+    </div>
+    <p class="mut" style="margin:16px 0 6px">IP-адреса (натисніть, щоб скопіювати)</p>
+    <span class="addr" id="addr">…</span>
+    <p class="mut" style="margin:16px 0 0" id="players">Гравці: —</p>
+  </div>
+
+  <div class="card">
+    <div class="mut" style="margin-bottom:8px">Консоль</div>
+    <pre id="log"></pre>
+    <form class="row" id="cmdForm" style="margin-top:12px">
+      <input id="cmd" placeholder="Команда, напр. say Привіт  або  op Нік" autocomplete="off">
+      <button>Надіслати</button>
+    </form>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let token = localStorage.getItem('mc_pw') || '';
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
+  if (r.status === 401) { showLogin(); throw new Error('401'); }
+  return r.json();
+}
+function showLogin(msg) { $('login').style.display = 'flex'; $('loginErr').textContent = msg || ''; }
+
+const LABEL = { online:'Онлайн', starting:'Запускається…', offline:'Вимкнено', missing:'Контейнер не створено' };
+async function refresh() {
+  try {
+    const s = await api('/api/status');
+    $('login').style.display = 'none';
+    $('badge').className = 'badge ' + s.state;
+    $('stateText').textContent = LABEL[s.state] || s.state;
+    $('addr').textContent = s.address;
+    $('players').textContent = s.state === 'online'
+      ? `Гравці: ${s.players.length}/${s.max}` + (s.players.length ? ' — ' + s.players.join(', ') : '')
+      : 'Гравці: —';
+    $('btnStart').disabled = s.state !== 'offline';
+    $('btnStop').disabled = !['online', 'starting'].includes(s.state);
+    const { logs } = await api('/api/logs');
+    const log = $('log'), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+    log.textContent = logs; if (stick) log.scrollTop = log.scrollHeight;
+  } catch {}
+}
+
+$('loginForm').onsubmit = async (e) => {
+  e.preventDefault(); token = $('pw').value;
+  const r = await fetch('/api/status', { headers: { Authorization: 'Bearer ' + token } });
+  if (r.ok) { localStorage.setItem('mc_pw', token); refresh(); } else showLogin('Невірний пароль');
+};
+$('btnStart').onclick = async () => { $('btnStart').disabled = true; await api('/api/start', { method:'POST' }); refresh(); };
+$('btnStop').onclick = async () => { if (confirm('Зупинити сервер?')) { $('btnStop').disabled = true; await api('/api/stop', { method:'POST' }); refresh(); } };
+$('cmdForm').onsubmit = async (e) => {
+  e.preventDefault(); const command = $('cmd').value.trim(); if (!command) return;
+  $('cmd').value = '';
+  const r = await api('/api/command', { method:'POST', body: JSON.stringify({ command }) });
+  $('log').textContent += '\n> ' + command + '\n' + (r.output || r.error || ''); $('log').scrollTop = $('log').scrollHeight;
+};
+$('addr').onclick = () => navigator.clipboard && navigator.clipboard.writeText($('addr').textContent);
+
+refresh(); setInterval(refresh, 4000);
+</script>
+</body>
+</html>
